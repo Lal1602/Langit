@@ -1,0 +1,527 @@
+@import "tailwindcss";
+
+@theme {
+  /* Palette tokens — Nº 02 · Langit (Meteorological Atlas & Brass Instruments) */
+  --color-rag: #F2EFE9;
+  --color-cloud: #F7F5F0;
+  --color-ink: #16212C;
+  --color-ink-soft: #4C5B6B;
+  --color-rayleigh: #4E7FB3;
+  --color-haze: #DCE5EC;
+  --color-stratos: #1A2B48;
+  --color-meso: #0F182B;
+  --color-vacuum: #080C15;
+  --color-brass: #B89A58;
+  --color-twilight: #D98A64;
+  --color-ozone: #7E86B0;
+  --color-aurora-g: #7EC8A0;
+  --color-aurora-r: #BD6363;
+  --color-aurora-v: #8391D8;
+
+  /* Typography */
+  --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-albert-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Atmospheric motion curves */
+  --ease-ascent: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-drift: cubic-bezier(0.37, 0, 0.63, 1);
+  --ease-baro: cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+
+:root {
+  --gutter: clamp(1.125rem, 3.6vw, 3.25rem);
+  --measure: 62ch;
+  color-scheme: light;
+
+  /* Derived WCAG AA semantic inks & atmospheric tones (kept outside @theme so Tailwind never prunes them). */
+  --color-brass-ink: #6D5622;
+  --color-brass-sky: #E2CB92;
+  --color-cloud-soft: #B6C2D1;
+  --color-cloud-sky: #DCE4EE;
+  --color-zenith-day: #234770;
+  --color-tropo-deep: #1D3B60;
+
+  /* Pre-WebGL fallback sky stops (overridden by data-daypart before first paint). */
+  --fallback-zenith: #1B395F;
+  --fallback-mid: #2C5685;
+  --fallback-horizon: #DCE5EC;
+  --sky-upper-ink: var(--color-cloud);
+  --sky-lower-ink: var(--color-ink);
+
+  /* 3-state chrome contrast surface tokens (default: sky). */
+  --chrome-ink: var(--color-cloud);
+  --chrome-muted: var(--color-cloud-sky);
+  --chrome-accent: var(--color-brass-sky);
+  --chrome-rule: color-mix(in srgb, var(--color-cloud) 20%, transparent);
+}
+
+/* Synchronous daypart fallbacks set by bootScript in <head>.
+   Upper stops hold >= 7:1 contrast for --color-cloud; horizon band uses --sky-lower-ink. */
+:root[data-daypart="day"] {
+  --fallback-zenith: #1B395F;
+  --fallback-mid: #2C5685;
+  --fallback-horizon: #DCE5EC;
+  --sky-upper-ink: var(--color-cloud);
+  --sky-lower-ink: var(--color-ink);
+}
+
+:root[data-daypart="dawn"] {
+  --fallback-zenith: #1B2C4B;
+  --fallback-mid: #3C5379;
+  --fallback-horizon: #E1B392;
+  --sky-upper-ink: var(--color-cloud);
+  --sky-lower-ink: var(--color-ink);
+}
+
+:root[data-daypart="dusk"] {
+  --fallback-zenith: #13203A;
+  --fallback-mid: #314467;
+  --fallback-horizon: #D98A64;
+  --sky-upper-ink: var(--color-cloud);
+  --sky-lower-ink: var(--color-ink);
+}
+
+:root[data-daypart="night"] {
+  --fallback-zenith: #080C15;
+  --fallback-mid: #0F182B;
+  --fallback-horizon: #1A2B48;
+  --sky-upper-ink: var(--color-cloud);
+  --sky-lower-ink: var(--color-cloud);
+}
+
+/* 3-state WCAG AA contrast contract for chrome (SkyHeader, Altimeter, Reticle). */
+:root[data-surface="light"] {
+  --chrome-ink: var(--color-ink);
+  --chrome-muted: var(--color-ink-soft);
+  --chrome-accent: var(--color-brass-ink);
+  --chrome-rule: color-mix(in srgb, var(--color-ink) 14%, transparent);
+}
+
+:root[data-surface="sky"] {
+  --chrome-ink: var(--sky-upper-ink);
+  --chrome-muted: var(--color-cloud-sky);
+  --chrome-accent: var(--color-brass-sky);
+  --chrome-rule: color-mix(in srgb, var(--color-cloud) 22%, transparent);
+}
+
+:root[data-surface="dark"] {
+  --chrome-ink: var(--color-cloud);
+  --chrome-muted: var(--color-cloud-soft);
+  --chrome-accent: var(--color-brass);
+  --chrome-rule: color-mix(in srgb, var(--color-cloud) 16%, transparent);
+}
+
+html {
+  background: var(--color-vacuum);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-brass) 32%, transparent);
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 3px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.solar-handle:focus-visible,
+.altimeter-track:focus-visible {
+  outline: none;
+}
+
+.solar-handle:focus-visible .solar-focus-ring {
+  opacity: 1;
+}
+
+.skip-link {
+  position: fixed;
+  left: var(--gutter);
+  top: 0.75rem;
+  z-index: 120;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--color-brass);
+  background: var(--color-vacuum);
+  color: var(--color-cloud);
+  transform: translateY(-220%);
+  transition: transform 0.25s var(--ease-ascent);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* Lenis smooth scroll base */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Native scrollbar hidden synchronously before first paint (Altimeter takes over in M4)
+   so viewport width never shifts on hydration; without JS the native scrollbar remains. */
+html[data-js] {
+  scrollbar-width: none;
+}
+
+html[data-js]::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Langit editorial typography ---------- */
+
+@layer components {
+  .atlas-display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: var(--atlas-wght, 380);
+    letter-spacing: -0.028em;
+    line-height: 0.96;
+  }
+
+  .atlas-italic {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-optical-sizing: auto;
+    font-weight: var(--atlas-wght, 340);
+  }
+
+  .atlas-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1.5;
+  }
+
+  .atlas-lede {
+    font-family: var(--font-sans);
+    font-size: clamp(1rem, 0.94rem + 0.35vw, 1.25rem);
+    line-height: 1.58;
+    letter-spacing: -0.005em;
+    max-width: var(--measure);
+  }
+}
+
+/* ---------- Layout & atmospheric band primitives ---------- */
+
+.atlas-wrap {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 6vw, 6.25rem);
+}
+
+.atlas-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(0.875rem, 1.8vw, 1.75rem);
+}
+
+.clip-box {
+  overflow: clip;
+}
+
+.meridian-rule {
+  border-color: var(--zone-rule, color-mix(in srgb, currentColor 16%, transparent));
+}
+
+/* Pre-WebGL atmospheric surface gradients for M0–M2 (replaced seamlessly by SkyStage in M3). */
+.sky-band-now {
+  background: linear-gradient(
+    180deg,
+    var(--fallback-zenith) 0%,
+    var(--fallback-mid) 74%,
+    var(--fallback-horizon) 100%
+  );
+  color: var(--sky-upper-ink);
+}
+
+.sky-band-release {
+  background: linear-gradient(
+    180deg,
+    var(--color-rag) 0%,
+    var(--color-haze) 38%,
+    #4E7FB3 56%,
+    var(--color-tropo-deep) 74%,
+    var(--color-tropo-deep) 100%
+  );
+}
+
+.sky-band-troposphere {
+  background: linear-gradient(
+    180deg,
+    var(--color-tropo-deep) 0%,
+    #1B365A 54%,
+    var(--color-stratos) 100%
+  );
+  color: var(--color-cloud);
+}
+
+.sky-band-stratosphere {
+  background: linear-gradient(
+    180deg,
+    var(--color-stratos) 0%,
+    #14223B 58%,
+    var(--color-meso) 100%
+  );
+  color: var(--color-cloud);
+}
+
+.sky-band-mesosphere {
+  background: linear-gradient(
+    180deg,
+    var(--color-meso) 0%,
+    #0B1221 62%,
+    var(--color-vacuum) 100%
+  );
+  color: var(--color-cloud);
+}
+
+.sky-band-thermosphere {
+  background: var(--color-vacuum);
+  color: var(--color-cloud);
+}
+
+.sky-band-return {
+  background: linear-gradient(
+    180deg,
+    #2A2635 0%,
+    #6B5B5E 18%,
+    #DFC5AE 44%,
+    var(--color-rag) 66%
+  );
+}
+
+/* Preloader hides synchronously before first paint on repeat visits, reduced-motion, and QA ?t= loads. */
+html[data-seen="1"] .sky-preloader,
+html[data-motion="reduce"] .sky-preloader,
+html[data-qa-time="1"] .sky-preloader {
+  display: none;
+}
+
+/* Once WebGL SkyStage renders frame 1 (`html[data-gl]`), let the live atmospheric shader shine through.
+   If WebGL is unavailable or context is lost, `data-gl` is absent and CSS gradients take over seamlessly. */
+html[data-gl] .sky-band-now,
+html[data-gl] .sky-band-release,
+html[data-gl] .sky-band-troposphere,
+html[data-gl] .sky-band-stratosphere,
+html[data-gl] .sky-band-mesosphere,
+html[data-gl] .sky-band-thermosphere {
+  background: transparent;
+}
+
+/* ---------- M4 Chrome instruments (opaque surface-adaptive, zero glassmorphism) ---------- */
+
+.sky-header {
+  background-color: transparent;
+  border-bottom: 1px solid transparent;
+  transition:
+    transform 0.5s var(--ease-ascent),
+    background-color 0.35s var(--ease-baro),
+    border-color 0.35s var(--ease-baro);
+}
+
+.sky-header[data-hidden] {
+  transform: translateY(-110%);
+}
+
+.sky-header[data-solid] {
+  border-bottom-color: var(--chrome-rule);
+}
+
+html[data-surface="light"] .sky-header[data-solid] {
+  background-color: var(--color-rag);
+}
+
+html[data-surface="sky"] .sky-header[data-solid] {
+  background-color: var(--fallback-zenith);
+}
+
+html[data-surface="dark"] .sky-header[data-solid] {
+  background-color: var(--color-vacuum);
+}
+
+.altimeter-bug {
+  background-color: var(--color-meso);
+  color: var(--color-cloud);
+  border-color: color-mix(in srgb, var(--color-brass) 55%, transparent);
+  transition:
+    background-color 0.3s var(--ease-baro),
+    color 0.3s var(--ease-baro),
+    border-color 0.3s var(--ease-baro);
+}
+
+html[data-surface="light"] .altimeter-bug {
+  background-color: var(--color-rag);
+  color: var(--color-ink);
+  border-color: color-mix(in srgb, var(--color-brass-ink) 42%, transparent);
+}
+
+html[data-surface="dark"] .altimeter-bug {
+  background-color: var(--color-vacuum);
+  color: var(--color-cloud);
+  border-color: color-mix(in srgb, var(--color-brass) 52%, transparent);
+}
+
+@keyframes anemometer-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.anemometer-spinning {
+  transform-origin: center;
+  animation: anemometer-spin 2.4s linear infinite;
+}
+
+@keyframes vlf-radio-pulse {
+  0%,
+  100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.vlf-pulse {
+  animation: vlf-radio-pulse 2.2s ease-in-out infinite;
+}
+
+.altitude-whisper {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.42s var(--ease-ascent),
+    transform 0.42s var(--ease-ascent);
+}
+
+.altitude-whisper[data-visible="1"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- Langit 2.0: Seamless Cloud Seams, Collectible Bob & Archival Film Grain ---------- */
+
+@keyframes cloud-seam-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.cloud-seam-slow {
+  animation: cloud-seam-drift 48s linear infinite;
+  will-change: transform;
+}
+
+.cloud-seam-fast {
+  animation: cloud-seam-drift 32s linear infinite;
+  will-change: transform;
+}
+
+@keyframes sky-sticker-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--sticker-rot, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -7px, 0) rotate(calc(var(--sticker-rot, 0deg) + 1.6deg));
+  }
+}
+
+.sky-sticker-inner {
+  transform: rotate(var(--sticker-rot, 0deg));
+  transition: filter 0.3s var(--ease-baro);
+}
+
+.sky-sticker-bob .sky-sticker-inner {
+  animation: sky-sticker-bob var(--sticker-bob, 6s) ease-in-out infinite;
+  will-change: transform;
+}
+
+.sky-sticker:hover .sky-sticker-inner {
+  filter: brightness(1.04);
+}
+
+/* Subtle cotton-rag & 35mm archival print texture unifying WebGL sky & typography */
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  opacity: 0.032;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Monumental outline altitude numeral behind chapters (Langit's sky parallax architecture) */
+.altitude-numeral {
+  font-family: var(--font-display);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 0.88;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--color-cloud) 24%, transparent);
+  user-select: none;
+}
+
+/* ---------- M6 Stratospheric landmarks & site-wide motion polish ---------- */
+
+.landmark-row[data-landmark-active] {
+  border-left-color: var(--color-brass);
+  background-color: color-mix(in srgb, var(--color-cloud) 7%, transparent);
+}
+
+.ascent-line {
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
