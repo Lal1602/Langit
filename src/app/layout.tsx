@@ -57,9 +57,9 @@ export const viewport: Viewport = {
  * - marks JS enabled before first paint (zero scrollbar width jump)
  * - sets initial `data-surface="sky"` & `data-atmosphere="sky"`
  * - classifies local hour (or ?t=<ISO>) into dawn / day / dusk / night for zero-FOUC sky fallback
- * - restores repeat-visit preloader skip flag (`langit:seen`) and QA flags (?debug=1, ?offline=1)
+ * - restores QA flags (?t=, ?debug=1, ?offline=1, ?motion=reduce) while keeping the preloader active on every visit & refresh
  */
-const bootScript = `(function(){var d=document.documentElement,s=location.search;d.setAttribute('data-js','');d.setAttribute('data-surface','sky');d.setAttribute('data-atmosphere','sky');var n=new Date(),tm=/[?&]t=([^&]+)/.exec(s),lt=false;if(tm){var p=Date.parse(decodeURIComponent(tm[1]));if(!isNaN(p)){n=new Date(p);lt=true}}var h=n.getHours()+n.getMinutes()/60;d.setAttribute('data-daypart',h<5.5?'night':h<7.2?'dawn':h<17.4?'day':h<19?'dusk':'night');if(lt)d.setAttribute('data-qa-time','1');if(lt||/[?&]offline=1(?:&|$)/.test(s))d.setAttribute('data-offline','1');if(/[?&]debug=1(?:&|$)/.test(s))d.setAttribute('data-debug','1');if(/[?&]motion=reduce(?:&|$)/.test(s)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)d.setAttribute('data-motion','reduce');try{if(sessionStorage.getItem('langit:seen'))d.setAttribute('data-seen','1')}catch(e){}})()`;
+const bootScript = `(function(){var d=document.documentElement,s=location.search;d.setAttribute('data-js','');d.setAttribute('data-surface','sky');d.setAttribute('data-atmosphere','sky');var n=new Date(),tm=/[?&]t=([^&]+)/.exec(s),lt=false;if(tm){var p=Date.parse(decodeURIComponent(tm[1]));if(!isNaN(p)){n=new Date(p);lt=true}}var h=n.getHours()+n.getMinutes()/60;d.setAttribute('data-daypart',h<5.5?'night':h<7.2?'dawn':h<17.4?'day':h<19?'dusk':'night');if(lt)d.setAttribute('data-qa-time','1');if(lt||/[?&]offline=1(?:&|$)/.test(s))d.setAttribute('data-offline','1');if(/[?&]debug=1(?:&|$)/.test(s))d.setAttribute('data-debug','1');if(/[?&]motion=reduce(?:&|$)/.test(s)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)d.setAttribute('data-motion','reduce')})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

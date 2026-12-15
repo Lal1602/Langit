@@ -321,11 +321,26 @@ html[data-js]::-webkit-scrollbar {
   );
 }
 
-/* Preloader hides synchronously before first paint on repeat visits, reduced-motion, and QA ?t= loads. */
-html[data-seen="1"] .sky-preloader,
+/* Preloader hides synchronously before first paint only on reduced-motion and deterministic QA ?t= loads.
+   Every normal visit and refresh runs the full asset preloader veil cleanly. */
 html[data-motion="reduce"] .sky-preloader,
 html[data-qa-time="1"] .sky-preloader {
   display: none;
+}
+
+@keyframes preloader-meridian-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sky-preloader-orbit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: preloader-meridian-spin 18s linear infinite;
 }
 
 /* Once WebGL SkyStage renders frame 1 (`html[data-gl]`), let the live atmospheric shader shine through.

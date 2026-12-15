@@ -19,9 +19,11 @@ const GUST_SLOTS = 8;
  * with zero React re-renders.
  */
 export const stageState = {
-  /** True after the first WebGL sky frame has rendered cleanly. */
+  /** True after the first WebGL sky frame has rendered cleanly (with all 7 hero textures uploaded). */
   ready: false,
-  /** Held true while SkyPreloader covers the viewport so GPU rests after 1 warm-up frame. */
+  /** True once all 7 WebGL hero cloudscape WebP plates have been uploaded to GPU textures. */
+  texturesReady: false,
+  /** Held true while SkyPreloader covers the viewport so GPU rests after its warmed full-texture frame. */
   held: false,
   /** Normalized progress [0..1] through 04 · Lepas pinned ascent transition. */
   releaseProgress: 0,

@@ -4,6 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Mesh, Program, Renderer, Texture, Triangle, type OGLRenderingContext } from "ogl";
 import { useEffect, useRef } from "react";
 import { axis } from "@/lib/axis";
+import { loadAndDecodeAsset } from "@/lib/asset-preloader";
 import { byTier, env, initEnv } from "@/lib/env";
 import { onZoneHydrated } from "@/lib/hydrated";
 import { reportGlScale } from "@/lib/live-fetch";
@@ -85,12 +86,16 @@ export function SkyStage() {
       });
     } catch {
       reportGlScale(null);
+      stageState.ready = true;
+      window.dispatchEvent(new Event("langit:gl-ready"));
       return;
     }
 
     const gl = renderer.gl;
     if (!gl) {
       reportGlScale(null);
+      stageState.ready = true;
+      window.dispatchEvent(new Event("langit:gl-ready"));
       return;
     }
 
@@ -175,20 +180,21 @@ export function SkyStage() {
     let disposed = false;
     let loadedTexCount = 0;
     let texturesReady = false;
+    let fullFrameRendered = false;
 
     const loadTexImage = (tex: Texture, src: string) => {
-      const img = new window.Image();
-      img.decoding = "async";
-      img.onload = () => {
+      void loadAndDecodeAsset(src).then((img) => {
         if (disposed) return;
-        tex.image = img;
-        tex.needsUpdate = true;
+        if (img) {
+          tex.image = img;
+          tex.needsUpdate = true;
+        }
         loadedTexCount += 1;
         if (loadedTexCount >= 7) {
           texturesReady = true;
+          stageState.texturesReady = true;
         }
-      };
-      img.src = src;
+      });
     };
 
     loadTexImage(texFar, "/assets/hero/clouds-far-horizon.webp");
@@ -327,8 +333,9 @@ export function SkyStage() {
         visible = shouldShow;
         canvas.style.visibility = shouldShow ? "visible" : "hidden";
       }
-      if (!shouldShow && !firstFrame) return;
-      if (stageState.held && !firstFrame) return;
+      const needsWarmRender = firstFrame || (texturesReady && !fullFrameRendered);
+      if (!shouldShow && !needsWarmRender) return;
+      if (stageState.held && !needsWarmRender) return;
 
       const snap = getSkyState();
       const { solar, weather } = snap;
@@ -405,17 +412,23 @@ export function SkyStage() {
       uniforms.uReduced.value = env.reduced ? 1 : 0;
       uniforms.uPointer.value = [smoothPtrX, smoothPtrY];
       if (texturesReady) {
-        uniforms.uTexReady.value = env.reduced
-          ? 1
-          : damp(uniforms.uTexReady.value, 1, 5.5, dt);
+        // When warming up behind SkyPreloader (or reduced motion), snap uTexReady = 1 immediately
+        // so the full 7-layer illustrated cloudscape is already 100% visible the instant the veil lifts!
+        uniforms.uTexReady.value =
+          env.reduced || stageState.held || !fullFrameRendered
+            ? 1
+            : damp(uniforms.uTexReady.value, 1, 5.5, dt);
       }
 
       renderer.render({ scene: mesh });
 
       if (firstFrame) {
         firstFrame = false;
-        stageState.ready = true;
         document.documentElement.setAttribute("data-gl", "");
+      }
+      if (texturesReady && !fullFrameRendered) {
+        fullFrameRendered = true;
+        stageState.ready = true;
         window.dispatchEvent(new Event("langit:gl-ready"));
       }
 
